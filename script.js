@@ -11,6 +11,8 @@ var errorMsg = document.getElementById("errorMsg");
 var expenseList = document.getElementById("expenseList");
 var totalSpent = document.getElementById("totalSpent");
 var categoryTotals = document.getElementById("categoryTotals");
+var filterBox = document.getElementById("filterCategory");
+var sortBox = document.getElementById("sortBy");
 
 // this storage uses the browser's localStorage
 var storage = {
@@ -46,28 +48,35 @@ function showTotals() {
   }
 }
 
-// show all the expenses on the page
+// show the expenses on the page (filtered and sorted)
 function showExpenses() {
   showTotals();
 
-  var expenses = getExpenses(storage);
+  var allExpenses = getExpenses(storage);
+  var visible = getVisibleExpenses(storage, filterBox.value, sortBox.value);
   expenseList.innerHTML = "";
 
-  if (expenses.length == 0) {
+  if (allExpenses.length == 0) {
     expenseList.innerHTML = "<li>No expenses yet.</li>";
     return;
   }
 
-  for (var i = 0; i < expenses.length; i++) {
-    var item = document.createElement("li");
-    item.textContent = "$" + expenses[i].amount.toFixed(2) + " - " +
-      expenses[i].category + " - " + expenses[i].date + " - " +
-      expenses[i].description + " ";
+  if (visible.length == 0) {
+    expenseList.innerHTML = "<li>No expenses in this category.</li>";
+    return;
+  }
 
-    // delete button for this expense
+  for (var i = 0; i < visible.length; i++) {
+    var expense = visible[i].expense;
+    var item = document.createElement("li");
+    item.textContent = "$" + expense.amount.toFixed(2) + " - " +
+      expense.category + " - " + expense.date + " - " +
+      expense.description + " ";
+
+    // delete button (uses the original position, so the right one is deleted)
     var deleteBtn = document.createElement("button");
     deleteBtn.textContent = "Delete";
-    deleteBtn.setAttribute("data-index", i);
+    deleteBtn.setAttribute("data-index", visible[i].index);
     deleteBtn.addEventListener("click", function () {
       var index = parseInt(this.getAttribute("data-index"));
       deleteExpense(storage, index);
@@ -105,5 +114,9 @@ form.addEventListener("submit", function (event) {
   form.reset();
   showExpenses();
 });
+
+// update the list when the filter or sort changes
+filterBox.addEventListener("change", showExpenses);
+sortBox.addEventListener("change", showExpenses);
 
 showExpenses();
