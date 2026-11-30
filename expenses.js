@@ -74,6 +74,46 @@ function getTotalSpent(storage) {
   return roundMoney(total);
 }
 
+// get the expenses to show on the page, filtered and sorted
+// category: "All" or a category name
+// sortBy: "added", "date-newest", "date-oldest", "amount-high", "amount-low"
+// each item has the expense and its original position (so Delete still works)
+// the saved list is not changed
+function getVisibleExpenses(storage, category, sortBy) {
+  var expenses = storage.load();
+  var list = [];
+
+  for (var i = 0; i < expenses.length; i++) {
+    if (category == "All" || expenses[i].category == category) {
+      list.push({ expense: expenses[i], index: i });
+    }
+  }
+
+  if (sortBy == "date-newest") {
+    list.sort(function (a, b) {
+      if (a.expense.date < b.expense.date) return 1;
+      if (a.expense.date > b.expense.date) return -1;
+      return 0;
+    });
+  } else if (sortBy == "date-oldest") {
+    list.sort(function (a, b) {
+      if (a.expense.date < b.expense.date) return -1;
+      if (a.expense.date > b.expense.date) return 1;
+      return 0;
+    });
+  } else if (sortBy == "amount-high") {
+    list.sort(function (a, b) {
+      return b.expense.amount - a.expense.amount;
+    });
+  } else if (sortBy == "amount-low") {
+    list.sort(function (a, b) {
+      return a.expense.amount - b.expense.amount;
+    });
+  }
+
+  return list;
+}
+
 // this lets the tests use the functions (only runs in Node, not the browser)
 if (typeof module !== "undefined") {
   module.exports = {
@@ -82,6 +122,7 @@ if (typeof module !== "undefined") {
     addExpense: addExpense,
     deleteExpense: deleteExpense,
     getCategoryTotals: getCategoryTotals,
-    getTotalSpent: getTotalSpent
+    getTotalSpent: getTotalSpent,
+    getVisibleExpenses: getVisibleExpenses
   };
 }

@@ -33,6 +33,24 @@
   </form>
 
   <h2>My Expenses</h2>
+  <label>Show:</label>
+  <select id="filterCategory">
+    <option>All</option>
+    <option>Food</option>
+    <option>Transportation</option>
+    <option>Entertainment</option>
+    <option>Utilities</option>
+    <option>Other</option>
+  </select>
+
+  <label>Sort by:</label>
+  <select id="sortBy">
+    <option value="added">Order added</option>
+    <option value="date-newest">Date (newest first)</option>
+    <option value="date-oldest">Date (oldest first)</option>
+    <option value="amount-high">Amount (highest first)</option>
+    <option value="amount-low">Amount (lowest first)</option>
+  </select>
   <ul id="expenseList"></ul>
 
   <h2>Totals</h2>
