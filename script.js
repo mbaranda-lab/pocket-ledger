@@ -1,5 +1,5 @@
 // PocketLedger - page code
-// the logic is in expenses.js
+// the logic is in expenses.js and budgets.js
 
 // get the stuff from the page
 var form = document.getElementById("expenseForm");
@@ -13,8 +13,13 @@ var totalSpent = document.getElementById("totalSpent");
 var categoryTotals = document.getElementById("categoryTotals");
 var filterBox = document.getElementById("filterCategory");
 var sortBox = document.getElementById("sortBy");
+var budgetForm = document.getElementById("budgetForm");
+var budgetCategoryBox = document.getElementById("budgetCategory");
+var budgetLimitBox = document.getElementById("budgetLimit");
+var budgetError = document.getElementById("budgetError");
+var budgetList = document.getElementById("budgetList");
 
-// this storage uses the browser's localStorage
+// this storage uses the browser's localStorage (for expenses)
 var storage = {
   load: function () {
     var saved = localStorage.getItem("expenses");
@@ -25,6 +30,20 @@ var storage = {
   },
   save: function (expenses) {
     localStorage.setItem("expenses", JSON.stringify(expenses));
+  }
+};
+
+// same idea, but for the budgets
+var budgetStorage = {
+  load: function () {
+    var saved = localStorage.getItem("budgets");
+    if (saved == null) {
+      return {};
+    }
+    return JSON.parse(saved);
+  },
+  save: function (budgets) {
+    localStorage.setItem("budgets", JSON.stringify(budgets));
   }
 };
 
@@ -48,9 +67,42 @@ function showTotals() {
   }
 }
 
+// show each budget and warn if it's over
+function showBudgets() {
+  var status = getBudgetStatus(
+    getBudgets(budgetStorage),
+    getCategoryTotals(storage)
+  );
+  budgetList.innerHTML = "";
+
+  if (status.length == 0) {
+    budgetList.innerHTML = "<li>No budgets set yet.</li>";
+    return;
+  }
+
+  for (var i = 0; i < status.length; i++) {
+    var item = document.createElement("li");
+    var text = status[i].category + ": $" + status[i].spent.toFixed(2) +
+      " of $" + status[i].limit.toFixed(2);
+
+    if (status[i].over) {
+      text = text + " - OVER BUDGET by $" +
+        Math.abs(status[i].remaining).toFixed(2);
+      item.style.color = "red";
+      item.style.fontWeight = "bold";
+    } else {
+      text = text + " ($" + status[i].remaining.toFixed(2) + " left)";
+    }
+
+    item.textContent = text;
+    budgetList.appendChild(item);
+  }
+}
+
 // show the expenses on the page (filtered and sorted)
 function showExpenses() {
   showTotals();
+  showBudgets();
 
   var allExpenses = getExpenses(storage);
   var visible = getVisibleExpenses(storage, filterBox.value, sortBox.value);
@@ -113,6 +165,23 @@ form.addEventListener("submit", function (event) {
 
   form.reset();
   showExpenses();
+});
+
+// runs when the user clicks Set Budget
+budgetForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  budgetError.textContent = "";
+
+  var limit = parseFloat(budgetLimitBox.value);
+  var error = setBudget(budgetStorage, budgetCategoryBox.value, limit);
+
+  if (error != "") {
+    budgetError.textContent = error;
+    return;
+  }
+
+  budgetForm.reset();
+  showBudgets();
 });
 
 // update the list when the filter or sort changes
